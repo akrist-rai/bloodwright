@@ -258,7 +258,7 @@ function buildMotionTrackerSource(ev) {
 }
 
 const assertionTimeout = () => assertions.getStore() ?? 5_000;
-const normalize = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+const normalize = value => String(value ?? '').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
 
 function matches(actual, expected, contains = false) {
   if (expected instanceof RegExp) return new RegExp(expected).test(actual);
@@ -299,10 +299,10 @@ async function poll(probe, timeout, message, signal, strict = false, intervals) 
 }
 
 async function inspect({ selectors, operation, value, remaining, previous, motionEv, readKey }) {
-  const normalize = text => String(text ?? '').replace(/\s+/g, ' ').trim();
+  const normalize = text => String(text ?? '').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
   const match = (text, query) => {
-    text = normalize(text);
     if (query.pattern !== undefined) return new RegExp(query.pattern, query.flags).test(text);
+    text = normalize(text);
     return query.exact ? text === query.text : text.toLowerCase().includes(query.text.toLowerCase());
   };
   const textOf = el => el.matches('input[type=button],input[type=submit],input[type=reset]')

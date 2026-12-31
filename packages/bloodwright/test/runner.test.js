@@ -389,6 +389,24 @@ test('runner pipelines independent session setup only after creating and attachi
   page.dispose();
 });
 
+test('runner ignores soft hyphens and zero-width spaces for string text matches', live, async (t) => {
+  const { path } = await spec(t, `
+    import { test, expect } from '@playwright/test';
+    test('invisible formatting characters', async ({ page }) => {
+      await page.goto('data:text/html,<p>check&shy;out&ZeroWidthSpace; now</p>');
+      await expect(page.getByText('checkout now', { exact: true })).toHaveCount(1, { timeout: 500 });
+      const text = page.locator('p');
+      await expect(text).toHaveText('checkout now', { timeout: 500 });
+      await expect(text).toContainText('check\\u200Bout', { timeout: 500 });
+      const raw = /check\\u00adout\\u200b now/;
+      await expect(text).toHaveText(raw, { timeout: 500 });
+      await expect(page.getByText(raw)).toHaveCount(1, { timeout: 500 });
+    });
+  `);
+  const { stdout } = await run(path, '--executable-path', executablePath);
+  assert.match(stdout, /1 passed, 0 failed, 0 skipped/);
+});
+
 test('runner caches the inspector without exposing it to page code', live, async (t) => {
   const { path } = await spec(t, `
     import assert from 'node:assert/strict';
